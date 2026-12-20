@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merry Christmas maldita kimchi!</title>
+  <style>
+    :root {
+      --bg: #0f1b17;
+      --bg-soft: #1a3029;
+      --surface: rgba(18, 32, 27, 0.94);
+      --line: rgba(244, 198, 125, 0.24);
+      --text: #fff5e8;
+      --gold: #f4c67d;
+      --red: #c93b4b;
+      --pine: #2f7d6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 50% 0%, var(--bg-soft), var(--bg) 72%);
+      overflow-x: hidden;
+    }
+
+    #snow {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(8, 14, 12, 0.86);
+    }
+    .overlay.closed { display: none !important; pointer-events: none !important; }
+
+    .letter {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px;
+      border-radius: 22px;
+      color: #261812;
+      background: linear-gradient(180deg, #fffaf2, #f5e6d0);
+      border: 2px solid rgba(201, 59, 75, 0.35);
+    }
+    .pill {
+      display: inline-block;
+      padding: 5px 11px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #fff5e8;
+      background: var(--red);
+    }
+    .letter h2 { font-size: 1.5rem; color: #7c1d2b; margin-bottom: 12px; }
+    .letter-text { font-size: 0.98rem; line-height: 1.7; white-space: pre-line; margin-bottom: 20px; }
+
+    button, .file-btn {
+      appearance: none;
+      border: 1px solid rgba(244, 198, 125, 0.34);
+      background: rgba(255, 245, 232, 0.08);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--red); border-color: transparent; color: #fff5e8; }
+
+    .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 24px 16px 56px; }
+    header { text-align: center; margin-bottom: 18px; }
+    header h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); color: var(--gold); }
+    header p { margin-top: 6px; color: rgba(255, 245, 232, 0.82); font-size: 0.96rem; }
+
+    .layout { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; align-items: start; }
+    @media (max-width: 840px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel { padding: 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .nav-tabs button.active { background: var(--gold); color: #16221e; font-weight: 700; }
+
+    .stage {
+      position: relative;
+      min-height: 430px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px 20px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #1b2c27 0%, #121d1a 63%, #efe4d4 63%, #dfd0bc 100%);
+    }
+
+    .cookie-wrap { display: inline-flex; flex-direction: column; align-items: center; }
+    .cookie {
+      position: relative;
+      width: 92px;
+      height: 118px;
+      border-radius: 48px 48px 34px 34px;
+      background: linear-gradient(180deg, #cf7d46, #9f5427);
+    }
+    .cookie::before {
+      content: "";
+      position: absolute;
+      top: 42px;
+      left: -14px;
+      width: 120px;
+      height: 24px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #cf7d46, #9f5427);
+    }
+    .cookie-hat {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-5deg);
+      width: 52px;
+      height: 20px;
+      border-radius: 12px 12px 6px 6px;
+      background: var(--pine);
+      border-bottom: 4px solid #fff5e8;
+      z-index: 2;
+    }
+    .cookie-wrap[data-hat="santa"] .cookie-hat {
+      width: 0; height: 0; border-radius: 0; border-bottom: none; background: transparent;
+      border-left: 24px solid transparent; border-right: 24px solid transparent;
+      border-bottom: 34px solid var(--red); top: -24px;
+    }
+    .cookie-wrap[data-hat="santa"] .cookie-hat::after {
+      content: ""; position: absolute; left: -24px; top: 30px; width: 48px; height: 8px;
+      border-radius: 999px; background: #fff5e8;
+    }
+    .cookie-wrap[data-hat="beanie"] .cookie-hat {
+      width: 54px; height: 22px; border-radius: 14px 14px 4px 4px; background: var(--gold);
+      border-bottom: 4px solid #7c1d2b; top: -12px;
+    }
+    .cookie-wrap[data-hat="none"] .cookie-hat { display: none; }
+
+    .cookie-scarf {
+      position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+      width: 56px; height: 12px; border-radius: 999px; background: var(--red);
+      border: 2px solid #fff5e8; z-index: 3;
+    }
+    .cookie-wrap[data-scarf="gold"] .cookie-scarf { background: var(--gold); border-color: #261812; }
+    .cookie-wrap[data-scarf="pine"] .cookie-scarf { background: var(--pine); border-color: #fff5e8; }
+    .cookie-wrap[data-scarf="none"] .cookie-scarf { display: none; }
+
+    .cookie-eye { position: absolute; top: 24px; width: 8px; height: 8px; border-radius: 50%; background: #2b160d; }
+    .cookie-eye.left { left: 29px; }
+    .cookie-eye.right { right: 29px; }
+    .cookie-mouth {
+      position: absolute; top: 34px; left: 50%; transform: translateX(-50%); width: 18px; height: 9px;
+      border-bottom: 3px solid #fff5e8; border-radius: 0 0 12px 12px;
+    }
+    .cookie-wrap[data-mood="wink"] .cookie-eye.right { height: 3px; border-radius: 999px; top: 27px; transform: rotate(-12deg); }
+    .cookie-wrap[data-mood="surprised"] .cookie-mouth { width: 10px; height: 12px; border: 3px solid #fff5e8; border-radius: 50%; top: 33px; }
+    .cookie-wrap[data-mood="cozy"] .cookie-mouth { width: 14px; height: 6px; border-bottom: 3px solid #fff5e8; border-radius: 0 0 10px 10px; top: 35px; }
+    .cookie-legs { display: flex; gap: 14px; margin-top: -5px; }
+    .leg { width: 24px; height: 34px; border-radius: 14px; background: #9f5427; }
+
+    .keepsake {
+      display: none; width: 100%; max-width: 340px; padding: 12px; border-radius: 18px;
+      background: #fff9f0; color: #2c1b14; border: 6px solid #e7d5bc; text-align: center; z-index: 2;
+    }
+    .keepsake.active { display: block; }
+    .keepsake.frame-red { border-color: var(--red); }
+    .keepsake.frame-gold { border-color: var(--gold); }
+    .keepsake.frame-pine { border-color: var(--pine); }
+
+    .photo-box {
+      position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px;
+      overflow: hidden; background: #231814; display: flex; align-items: center; justify-content: center;
+    }
+    .photo-box video, .photo-box img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .photo-box video.mirror { transform: scaleX(-1); }
+    .photo-cookie {
+      position: absolute; right: 8px; bottom: 6px; z-index: 3; pointer-events: none;
+      transform: scale(0.72) rotate(-6deg); transform-origin: bottom right;
+    }
+    .photo-cookie.hidden { opacity: 0; }
+    .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
+    .flash.pop { opacity: 0.9; }
+
+    .gift-view { display: none; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; z-index: 2; }
+    .gift-view.active { display: flex; }
+    .gift-box { width: 130px; height: 112px; border-radius: 14px; background: var(--red); border: 6px solid var(--gold); }
+    .gift-tag { padding: 6px 14px; border-radius: 999px; background: #fff9f0; color: #2c1b14; font-weight: 700; }
+
+    .controls h3 { font-size: 0.98rem; color: var(--gold); margin-bottom: 8px; }
+    .group { margin-bottom: 14px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    label.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; font-size: 0.88rem; }
+    input[type="text"], textarea {
+      width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(12, 20, 17, 0.72); color: var(--text); font-family: inherit;
+    }
+    textarea { min-height: 130px; line-height: 1.5; resize: vertical; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.9rem; cursor: pointer; }
+    .status { margin-top: 10px; font-size: 0.85rem; color: var(--gold); }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+
+  <div class="overlay" id="letterOverlay">
+    <div class="letter">
+      <span class="pill">Holiday Keepsake</span>
+      <h2>Merry Christmas, maldita kimchi!</h2>
+      <p class="letter-text" id="letterText">Merry Christmas. I hope you've been resting well and eating on time. I know I might not be the man you expected, but I really tried my best to be one. You taught me a lot about stepping up and acting like a real man. Take care, stay safe, and remember my advice to you ha. Mwaaa!
+
+Sorry, I'm still learning how to love you in the right way, and I'm still in that process. Right now I'm just focusing on my own growth and the dreams we used to talk about. Now that I have a laptop, I'll keep going with the print on demand side hustle we planned, the one where we'd start small and split every time we sell designed clothes. Over time, I'll unlearn the habits that hurt you so I don't carry them forward. For now, let's both just focus on growing. I love you always, kimchi pawwwws :>
+
+Galingan mo, future doctor! I can't be the man of your dreams if I can't be the man of my own dreams.</p>
+      <button class="primary" id="openGiftBtn" type="button">Open Studio</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <h1>Merry Christmas maldita kimchi!</h1>
+      <p>dress up the cookie, take a photo, or wrap the card.</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="nav-tabs">
+          <button type="button" data-tab="cookie" class="active">Gingerbread</button>
+          <button type="button" data-tab="card">Photo Card</button>
+          <button type="button" data-tab="gift">Wrapped Gift</button>
+        </div>
+
+        <div class="stage">
+          <div id="view-cookie" class="cookie-wrap" data-hat="pine" data-scarf="red" data-mood="happy">
+            <div class="cookie">
+              <span class="cookie-hat"></span>
+              <span class="cookie-eye left"></span>
+              <span class="cookie-eye right"></span>
+              <span class="cookie-mouth"></span>
+              <span class="cookie-scarf"></span>
+            </div>
+            <div class="cookie-legs"><span class="leg"></span><span class="leg"></span></div>
+          </div>
+
+          <div id="view-card" class="keepsake">
+            <div class="photo-box">
+              <div class="flash" id="flash"></div>
+              <video id="video" playsinline autoplay muted></video>
+              <img id="photoImg" alt="Photo with gingerbread">
+              <div class="photo-cookie" id="photoCookie" data-hat="pine" data-scarf="red" data-mood="happy">
+                <div class="cookie">
+                  <span class="cookie-hat"></span>
+                  <span class="cookie-eye left"></span>
+                  <span class="cookie-eye right"></span>
+                  <span class="cookie-mouth"></span>
+                  <span class="cookie-scarf"></span>
+                </div>
+                <div class="cookie-legs"><span class="leg"></span><span class="leg"></span></div>
+              </div>
+            </div>
+            <p id="cardText" style="margin-top:10px;white-space:pre-line;">Merry Christmas. I hope you've been resting well and eating on time. I know I might not be the man you expected, but I really tried my best to be one. You taught me a lot about stepping up and acting like a real man. Take care, stay safe, and remember my advice to you ha. Mwaaa!
+
+Sorry, I'm still learning how to love you in the right way, and I'm still in that process. Right now I'm just focusing on my own growth and the dreams we used to talk about. Now that I have a laptop, I'll keep going with the print on demand side hustle we planned, the one where we'd start small and split every time we sell designed clothes. Over time, I'll unlearn the habits that hurt you so I don't carry them forward. For now, let's both just focus on growing. I love you always, kimchi pawwwws :>
+
+Galingan mo, future doctor! I can't be the man of your dreams if I can't be the man of my own dreams.</p>
+          </div>
+
+          <div id="view-gift" class="gift-view">
+            <div class="gift-box"></div>
+            <span class="gift-tag" id="giftTag">For maldita kimchi, tap to open</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel controls">
+        <div class="group">
+          <h3>Character</h3>
+          <div class="btn-row">
+            <button type="button" id="hatBtn">Hat</button>
+            <button type="button" id="scarfBtn">Scarf</button>
+            <button type="button" id="moodBtn">Mood</button>
+            <button type="button" id="randomizeBtn">Randomize</button>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="includeCookieToggle" checked>
+            Include gingerbread in photo
+          </label>
+        </div>
+
+        <div class="group">
+          <h3>Camera &amp; Photo</h3>
+          <div class="btn-row">
+            <button type="button" id="startCamBtn">Open Camera</button>
+            <button type="button" id="snapBtn" disabled>Take Photo</button>
+            <button type="button" id="flipCamBtn" disabled>Flip</button>
+            <label class="file-btn">Choose Photo<input type="file" id="photoInput" accept="image/*" hidden></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Frame &amp; Note</h3>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button type="button" data-frame="frame-red">Red</button>
+            <button type="button" data-frame="frame-gold">Gold</button>
+            <button type="button" data-frame="frame-pine">Pine</button>
+          </div>
+          <label class="field">To<input type="text" id="toInput" value="maldita kimchi"></label>
+          <label class="field">Message<textarea id="noteInput">Merry Christmas. I hope you've been resting well and eating on time. I know I might not be the man you expected, but I really tried my best to be one. You taught me a lot about stepping up and acting like a real man. Take care, stay safe, and remember my advice to you ha. Mwaaa!
+
+Sorry, I'm still learning how to love you in the right way, and I'm still in that process. Right now I'm just focusing on my own growth and the dreams we used to talk about. Now that I have a laptop, I'll keep going with the print on demand side hustle we planned, the one where we'd start small and split every time we sell designed clothes. Over time, I'll unlearn the habits that hurt you so I don't carry them forward. For now, let's both just focus on growing. I love you always, kimchi pawwwws :>
+
+Galingan mo, future doctor! I can't be the man of your dreams if I can't be the man of my own dreams.</textarea></label>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="primary" id="wrapBtn">Wrap &amp; Chime</button>
+          <button type="button" id="copyBtn">Copy Link</button>
+        </div>
+        <p class="status" id="status"></p>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const snowCanvas = document.getElementById("snow");
+    const sctx = snowCanvas.getContext("2d");
+    let flakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      if (flakes.length === 0) {
+        for (let i = 0; i < 40; i++) {
+          flakes.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            r: 1.5 + Math.random() * 2.5,
+            vy: 0.5 + Math.random() * 1.1,
+            vx: -0.35 + Math.random() * 0.7
+          });
+        }
+      }
+    }
+
+    function tickSnow() {
+      sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      sctx.fillStyle = "rgba(255, 248, 238, 0.72)";
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.x += f.vx;
+        f.y += f.vy;
+        if (f.y > snowCanvas.height) {
+          f.y = -6;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        sctx.beginPath();
+        sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      requestAnimationFrame(tickSnow);
+    }
+    window.addEventListener("resize", resizeSnow);
+    resizeSnow();
+    tickSnow();
+
+    function chime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        for (let i = 0; i < notes.length; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const t = ctx.currentTime + i * 0.08;
+          osc.type = "triangle";
+          osc.frequency.value = notes[i];
+          gain.gain.setValueAtTime(0.06, t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        }
+      } catch (err) {}
+    }
+
+    const overlay = document.getElementById("letterOverlay");
+    document.getElementById("openGiftBtn").onclick = function () {
+      overlay.classList.add("closed");
+      chime();
+    };
+
+    const tabButtons = document.querySelectorAll("[data-tab]");
+    const cookieView = document.getElementById("view-cookie");
+    const cardView = document.getElementById("view-card");
+    const giftView = document.getElementById("view-gift");
+    const photoCookie = document.getElementById("photoCookie");
+    const status = document.getElementById("status");
+
+    function showTab(name) {
+      for (const btn of tabButtons) {
+        btn.classList.toggle("active", btn.dataset.tab === name);
+      }
+      cookieView.style.display = name === "cookie" ? "inline-flex" : "none";
+      cardView.classList.toggle("active", name === "card");
+      giftView.classList.toggle("active", name === "gift");
+    }
+    for (const btn of tabButtons) {
+      btn.addEventListener("click", function () { showTab(btn.dataset.tab); });
+    }
+
+    const hats = ["pine", "santa", "beanie", "none"];
+    const scarves = ["red", "gold", "pine", "none"];
+    const moods = ["happy", "wink", "surprised", "cozy"];
+    let hatIdx = 0;
+    let scarfIdx = 0;
+    let moodIdx = 0;
+
+    function applyCharacter() {
+      const hat = hats[hatIdx];
+      const scarf = scarves[scarfIdx];
+      const mood = moods[moodIdx];
+
+      cookieView.dataset.hat = hat;
+      cookieView.dataset.scarf = scarf;
+      cookieView.dataset.mood = mood;
+
+      photoCookie.dataset.hat = hat;
+      photoCookie.dataset.scarf = scarf;
+      photoCookie.dataset.mood = mood;
+
+      status.textContent = "Hat: " + hat + " • Scarf: " + scarf + " • Mood: " + mood;
+    }
+
+    document.getElementById("hatBtn").onclick = function () {
+      hatIdx = (hatIdx + 1) % hats.length;
+      applyCharacter();
+      showTab("cookie");
+    };
+    document.getElementById("scarfBtn").onclick = function () {
+      scarfIdx = (scarfIdx + 1) % scarves.length;
+      applyCharacter();
+      showTab("cookie");
+    };
+    document.getElementById("moodBtn").onclick = function () {
+      moodIdx = (moodIdx + 1) % moods.length;
+      applyCharacter();
+      showTab("cookie");
+    };
+    document.getElementById("randomizeBtn").onclick = function () {
+      hatIdx = Math.floor(Math.random() * hats.length);
+      scarfIdx = Math.floor(Math.random() * scarves.length);
+      moodIdx = Math.floor(Math.random() * moods.length);
+      applyCharacter();
+      chime();
+      showTab("cookie");
+    };
+    applyCharacter();
+
+    const includeCookieToggle = document.getElementById("includeCookieToggle");
+    function updateCookieVisibility() {
+      photoCookie.classList.toggle("hidden", !includeCookieToggle.checked);
+    }
+    includeCookieToggle.addEventListener("change", function () {
+      updateCookieVisibility();
+      status.textContent = includeCookieToggle.checked ? "Gingerbread included in photo." : "Gingerbread hidden.";
+    });
+    updateCookieVisibility();
+
+    function drawGingerbreadOnCanvas(cctx, w, h) {
+      const s = Math.min(w, h) / 420;
+      const hat = hats[hatIdx];
+      const scarf = scarves[scarfIdx];
+      const mood = moods[moodIdx];
+
+      cctx.save();
+      cctx.translate(w - 68 * s, h - 98 * s);
+      cctx.rotate(-0.08);
+      cctx.scale(s, s);
+
+      cctx.fillStyle = "#9f5427";
+      cctx.beginPath();
+      cctx.roundRect(-24, 34, 18, 28, 9);
+      cctx.roundRect(6, 34, 18, 28, 9);
+      cctx.roundRect(-48, -6, 96, 20, 10);
+      cctx.fill();
+
+      cctx.fillStyle = "#cf7d46";
+      cctx.beginPath();
+      cctx.roundRect(-34, -48, 68, 92, [34, 34, 24, 24]);
+      cctx.fill();
+
+      if (hat === "pine") {
+        cctx.fillStyle = "#2f7d6b";
+        cctx.beginPath();
+        cctx.roundRect(-24, -58, 48, 16, 7);
+        cctx.fill();
+        cctx.fillStyle = "#fff5e8";
+        cctx.fillRect(-24, -46, 48, 4);
+      } else if (hat === "santa") {
+        cctx.fillStyle = "#c93b4b";
+        cctx.beginPath();
+        cctx.moveTo(-24, -44);
+        cctx.lineTo(24, -44);
+        cctx.lineTo(0, -76);
+        cctx.closePath();
+        cctx.fill();
+        cctx.fillStyle = "#fff5e8";
+        cctx.beginPath();
+        cctx.roundRect(-26, -48, 52, 8, 4);
+        cctx.fill();
+      } else if (hat === "beanie") {
+        cctx.fillStyle = "#f4c67d";
+        cctx.beginPath();
+        cctx.roundRect(-25, -59, 50, 17, 7);
+        cctx.fill();
+        cctx.fillStyle = "#7c1d2b";
+        cctx.fillRect(-25, -46, 50, 4);
+      }
+
+      cctx.fillStyle = "#2b160d";
+      cctx.beginPath();
+      cctx.arc(-11, -22, 3.5, 0, Math.PI * 2);
+      cctx.fill();
+
+      if (mood === "wink") {
+        cctx.strokeStyle = "#2b160d";
+        cctx.lineWidth = 2.5;
+        cctx.beginPath();
+        cctx.moveTo(7, -22);
+        cctx.lineTo(15, -24);
+        cctx.stroke();
+      } else {
+        cctx.beginPath();
+        cctx.arc(11, -22, 3.5, 0, Math.PI * 2);
+        cctx.fill();
+      }
+
+      if (mood === "surprised") {
+        cctx.strokeStyle = "#fff5e8";
+        cctx.lineWidth = 2.5;
+        cctx.beginPath();
+        cctx.arc(0, -11, 5, 0, Math.PI * 2);
+        cctx.stroke();
+      } else {
+        cctx.strokeStyle = "#fff5e8";
+        cctx.lineWidth = 2.5;
+        cctx.beginPath();
+        cctx.arc(0, -14, mood === "cozy" ? 6 : 8, 0.15 * Math.PI, 0.85 * Math.PI);
+        cctx.stroke();
+      }
+
+      if (scarf !== "none") {
+        cctx.fillStyle = scarf === "gold" ? "#f4c67d" : scarf === "pine" ? "#2f7d6b" : "#c93b4b";
+        cctx.beginPath();
+        cctx.roundRect(-26, -2, 52, 11, 5);
+        cctx.fill();
+        cctx.strokeStyle = scarf === "gold" ? "#261812" : "#fff5e8";
+        cctx.lineWidth = 2;
+        cctx.stroke();
+      }
+
+      cctx.restore();
+    }
+
+    const startCamBtn = document.getElementById("startCamBtn");
+    const flipCamBtn = document.getElementById("flipCamBtn");
+    const snapBtn = document.getElementById("snapBtn");
+    const video = document.getElementById("video");
+    const img = document.getElementById("photoImg");
+    const flash = document.getElementById("flash");
+    let stream = null;
+    let facingMode = "user";
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        stream = null;
+      }
+    }
+
+    async function startCamera() {
+      stopCamera();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facingMode }, audio: false });
+        video.srcObject = stream;
+        video.classList.toggle("mirror", facingMode === "user");
+        video.style.display = "block";
+        img.style.display = "none";
+        snapBtn.disabled = false;
+        flipCamBtn.disabled = false;
+        showTab("card");
+        status.textContent = "Camera live.";
+      } catch (err) {
+        status.textContent = "Use Choose Photo if camera is blocked.";
+      }
+    }
+
+    startCamBtn.onclick = startCamera;
+    flipCamBtn.onclick = function () {
+      facingMode = facingMode === "user" ? "environment" : "user";
+      startCamera();
+    };
+
+    snapBtn.onclick = function () {
+      if (!stream) return;
+      const cap = document.createElement("canvas");
+      cap.width = video.videoWidth || 640;
+      cap.height = video.videoHeight || 480;
+      const cctx = cap.getContext("2d");
+
+      if (facingMode === "user") {
+        cctx.translate(cap.width, 0);
+        cctx.scale(-1, 1);
+      }
+      cctx.drawImage(video, 0, 0, cap.width, cap.height);
+      if (facingMode === "user") cctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (includeCookieToggle.checked) drawGingerbreadOnCanvas(cctx, cap.width, cap.height);
+
+      img.src = cap.toDataURL("image/jpeg", 0.92);
+      img.style.display = "block";
+      video.style.display = "none";
+      stopCamera();
+      snapBtn.disabled = true;
+      flipCamBtn.disabled = true;
+      flash.classList.add("pop");
+      setTimeout(function () { flash.classList.remove("pop"); }, 220);
+      chime();
+      status.textContent = "Photo taken!";
+    };
+
+    document.getElementById("photoInput").addEventListener("change", function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        stopCamera();
+        video.style.display = "none";
+        img.src = reader.result;
+        img.style.display = "block";
+        snapBtn.disabled = true;
+        flipCamBtn.disabled = true;
+        showTab("card");
+        status.textContent = "Photo added.";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const frameButtons = document.querySelectorAll("[data-frame]");
+    for (const btn of frameButtons) {
+      btn.onclick = function () {
+        cardView.classList.remove("frame-red", "frame-gold", "frame-pine");
+        cardView.classList.add("active", btn.dataset.frame);
+        showTab("card");
+        status.textContent = "Frame set to " + btn.textContent + ".";
+      };
+    }
+
+    const toInput = document.getElementById("toInput");
+    const noteInput = document.getElementById("noteInput");
+    function sync() {
+      const name = toInput.value.trim() || "maldita kimchi";
+      document.getElementById("letterText").textContent = noteInput.value;
+      document.getElementById("cardText").textContent = noteInput.value;
+      document.getElementById("giftTag").textContent = "For " + name + ", tap to open";
+    }
+    noteInput.addEventListener("input", sync);
+    toInput.addEventListener("input", sync);
+    sync();
+
+    document.getElementById("wrapBtn").onclick = function () {
+      stopCamera();
+      sync();
+      chime();
+      showTab("gift");
+      status.textContent = "Wrapped!";
+    };
+
+    giftView.onclick = function () {
+      chime();
+      showTab("card");
+    };
+
+    document.getElementById("copyBtn").onclick = async function () {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        status.textContent = "Link copied.";
+      } catch (err) {
+        status.textContent = window.location.href;
+      }
+    };
+  </script>
+</body>
+</html>
